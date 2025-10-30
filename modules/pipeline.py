@@ -9,14 +9,9 @@ from IPython.display import clear_output, HTML
 from .utils import load_json
 from .imggen import generate_images_on_replicate
 from .textgen import generate_text, postprocess_text
-from .embeddings import get_image_text_similarity
-from .data_logging import (authorize_google, create_sheet,
-                           append_fragmentation_job_item_to_file, append_fragment_item_to_file, append_description_item_to_file,
-                           append_textgen_item_to_google, append_textgen_item_to_file,
-                           append_imggen_item_to_google, append_imggen_item_to_file,
-                           append_illustration_item_to_google, append_illustration_item_to_file,
-                           append_rating_item_to_google, append_rating_item_to_file,
-                           append_criteria_item_to_file, append_preference_item_to_file)
+from .data_logging import (append_fragmentation_job_item_to_file, append_fragment_item_to_file, append_description_item_to_file,
+                           append_textgen_item_to_file, append_imggen_item_to_file, append_illustration_item_to_file,
+                           append_rating_item_to_file, append_criteria_item_to_file, append_preference_item_to_file)
 from .visualization import make_illustration_sequence_display
 
 logger = logging.getLogger(__name__)
@@ -30,30 +25,6 @@ def retrieve_prompt(prompts_file, prompt_name):
     if type(entry["template"]) != str:
         entry["template"] = "".join(entry["template"])
     return entry
-
-
-def story2summary(story):
-    prompt = {**config["story2summary_prompt"],
-              **{"input_values": {"story": story}}}
-    rendered_prompt, output = generate_text(prompt=prompt,
-                                            api_type=config["story2summary_api"],
-                                            api_key=config["story2summary_api_key"],
-                                            model=config["story2summary_model"],
-                                            parameters=config["story2summary_model_params"])
-    textgen_id = str(uuid.uuid4())
-    summary = output
-
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["story2summary_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["story2summary_model"],
-                                      params=config["story2summary_model_params"],
-                                      output=output)
-
-    return summary
 
 
 def story2fragments(story, story_id=None):
@@ -71,15 +42,6 @@ def story2fragments(story, story_id=None):
                                             fn_object=config["story2fragments_postprocess_fn"])
     fragments = postprocessed_output["fragments"]
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["story2fragments_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["story2fragments_model"],
-                                      params=config["story2fragments_model_params"],
-                                      output=output)
     if config["save_outputs_to_folder"]:
         append_fragmentation_job_item_to_file(
             folder=config["save_outputs_to_folder"],
@@ -142,15 +104,6 @@ def fragment2description(story_id,
     textgen_id = str(uuid.uuid4())
     description_id = str(uuid.uuid4())
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["fragment2description_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["fragment2description_model"],
-                                      params=config["fragment2description_model_params"],
-                                      output=output)
     if config["save_outputs_to_folder"]:
         append_description_item_to_file(
             folder=config["save_outputs_to_folder"],
@@ -196,17 +149,6 @@ def fragments2descriptions(fragmentation_id,
     descriptions = postprocessed_output.get("descriptions", None)
 
     textgen_id = str(uuid.uuid4())
-
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["fragments2descriptions_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["fragments2descriptions_model"],
-                                      params=config["fragments2descriptions_model_params"],
-                                      output=output)
-
     description_items = []
     if descriptions:
         for i, description in enumerate(descriptions):
@@ -258,7 +200,8 @@ def illustrationpair2preference(story, fragment, illustration1_id, illustration2
 
 def illustration2rating(illustration_id, story, fragment, image_path, min_score, max_score):
     prompt = {**config["illustration2rating_prompt"],
-              **{"input_values": {"story": story, "fragment": fragment, "image": image_path, "min_score": min_score, "max_score": max_score}}}
+              **{"input_values": {"story": story, "fragment": fragment, "image": image_path,
+                                  "min_score": min_score, "max_score": max_score}}}
     rendered_prompt, output = generate_text(prompt=prompt,
                                             api_type=config["illustration2rating_api"],
                                             api_key=config["illustration2rating_api_key"],
@@ -272,23 +215,6 @@ def illustration2rating(illustration_id, story, fragment, image_path, min_score,
 
     textgen_id = str(uuid.uuid4())
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["illustration2rating_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["illustration2rating_model"],
-                                      params=config["illustration2rating_model_params"],
-                                      output=output)
-        append_rating_item_to_google(auth=config["google_auth"],
-                                     spreadsheet_id=config["log_to_google_sheet"],
-                                     illustration_id=illustration_id,
-                                     rater_alias="{}_{}".format(config["illustration2rating_model"],
-                                                                config["illustration2rating_prompt_name"]),
-                                     rating_textgen_id=textgen_id,
-                                     score=score,
-                                     explanation=explanation)
     if config["save_outputs_to_folder"]:
         append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
                                     item_id=textgen_id,
@@ -364,24 +290,6 @@ def criteria2rating(illustration_id,
     score = postprocessed_output.get("score", None)
     criteria_response = postprocessed_output.get("criteria_response", None)
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["criteria2rating_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["criteria2rating_model"],
-                                      params=config["criteria2rating_model_params"],
-                                      output=output)
-        append_rating_item_to_google(auth=config["google_auth"],
-                                     spreadsheet_id=config["log_to_google_sheet"],
-                                     illustration_id=illustration_id,
-                                     rater_alias="{}_{}".format(config["criteria2rating_model"],
-                                                                config["criteria2rating_prompt_name"]),
-                                     rating_textgen_id=textgen_id,
-                                     score=score,
-                                     criteria_textgen_id=criteria_textgen_id,
-                                     criteria_response=criteria_response)
     if config["save_outputs_to_folder"]:
         append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
                                     item_id=textgen_id,
@@ -432,15 +340,6 @@ def fragment2criteria(story,
                                             fn_object=config["fragment2criteria_postprocess_fn"])
     criteria = postprocessed_output.get("criteria", None)
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["fragment2criteria_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["fragment2criteria_model"],
-                                      params=config["fragment2criteria_model_params"],
-                                      output=output)
     if config["save_outputs_to_folder"]:
         append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
                                     item_id=textgen_id,
@@ -479,15 +378,6 @@ def caption2criteria(caption, caption_id):
                                             fn_object=config["caption2criteria_postprocess_fn"])
     criteria = postprocessed_output.get("criteria", None)
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["caption2criteria_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["caption2criteria_model"],
-                                      params=config["caption2criteria_model_params"],
-                                      output=output)
     if config["save_outputs_to_folder"]:
         append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
                                     item_id=textgen_id,
@@ -526,36 +416,6 @@ def fragments2criterias(fragmentation_id,
                                             fn_object=config["fragments2criterias_postprocess_fn"])
     criterias = postprocessed_output.get("criterias", None)
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["fragments2criterias_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["fragments2criterias_model"],
-                                      params=config["fragments2criterias_model_params"],
-                                      output=output)
-    # if config["save_outputs_to_folder"]:
-    #     append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
-    #                                 item_id=textgen_id,
-    #                                 prompt_alias=config["fragment2criteria_prompt_name"],
-    #                                 prompt=rendered_prompt,
-    #                                 model=config["fragment2criteria_model"],
-    #                                 params=config["fragment2criteria_model_params"],
-    #                                 output=output)
-    #     append_criteria_item_to_file(
-    #         folder=config["save_outputs_to_folder"],
-    #         item_id=criteria_id,
-    #         story=story,
-    #         fragment=fragment,
-    #         fragment_id=fragment_id,
-    #         writer_alias="{}_{}".format(config["fragment2criteria_model"],
-    #                                     config["fragment2criteria_prompt_name"]),
-    #         criteria_textgen_id=textgen_id,
-    #         criteria=criteria,
-    #         n_criteria=len(criteria),
-    #         textgen_input_variables=list(prompt["input_values"].keys()),
-    #         textgen_postprocess_fn=config["fragment2criteria_postprocess_fn"])
     criteria_items = []
     if criterias:
         for i, criteria in enumerate(criterias):
@@ -587,14 +447,6 @@ def imggenprompt2images(illustration_specs,
     if not image_urls:
         raise Exception("Image generation failed")
 
-    if config["log_to_google_sheet"]:
-        append_imggen_item_to_google(auth=config["google_auth"],
-                                     spreadsheet_id=config["log_to_google_sheet"],
-                                     item_id=imggen_id,
-                                     prompt=prompt,
-                                     model=config["imggen_model"],
-                                     params=imggen_params,
-                                     output_urls=image_urls)
     if config["save_outputs_to_folder"]:
         append_imggen_item_to_file(folder=config["save_outputs_to_folder"],
                                    item_id=imggen_id,
@@ -609,23 +461,6 @@ def imggenprompt2images(illustration_specs,
     for i, url in enumerate(image_urls):
         illustration_id = str(uuid.uuid4())
         illustration_ids.append(illustration_id)
-        if config["log_to_google_sheet"]:
-            append_illustration_item_to_google(
-                auth=config["google_auth"],
-                spreadsheet_id=config["log_to_google_sheet"],
-                illustration_id=illustration_id,
-                fragmentation_textgen_id=illustration_specs.get(
-                    "fragmentation_textgen_id"),
-                description_textgen_id=illustration_specs.get(
-                    "description_textgen_id"),
-                story=illustration_specs.get("story"),
-                position=illustration_specs.get("position"),
-                fragment=illustration_specs.get("fragment"),
-                description=illustration_specs.get("description"),
-                imggen_id=imggen_id,
-                url=url,
-                data_tags=config.get("data_tags", None),
-                condition=config.get("condition", None))
         if config["save_outputs_to_folder"]:
             filetype = url.split(".")[-1]
             if filetype == "webp":
@@ -674,16 +509,6 @@ def caption2instruction(caption):
 
     textgen_id = str(uuid.uuid4())
 
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["caption2instruction_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["caption2instruction_model"],
-                                      params=config["caption2instruction_model_params"],
-                                      output=output)
-
     return textgen_id, instruction
 
 
@@ -706,36 +531,6 @@ def caption2improvedcaption(caption,
 
     improved_caption_id = str(uuid.uuid4())
     textgen_id = str(uuid.uuid4())
-
-    if config["log_to_google_sheet"]:
-        append_textgen_item_to_google(auth=config["google_auth"],
-                                      spreadsheet_id=config["log_to_google_sheet"],
-                                      item_id=textgen_id,
-                                      prompt_alias=config["caption2improvedcaption_prompt_name"],
-                                      prompt=rendered_prompt,
-                                      model=config["caption2improvedcaption_model"],
-                                      params=config["caption2improvedcaption_model_params"],
-                                      output=output)
-    # if config["save_outputs_to_folder"]:
-    #     append_caption_item_to_file(
-    #         folder=config["save_outputs_to_folder"],
-    #         item_id=caption_id,
-    #         story=story,
-    #         textgen_id=textgen_id,
-    #         fragment_id=fragment_id,
-    #         position=position,
-    #         fragment=fragment,
-    #         textgen_input_variables=list(prompt["input_values"].keys()),
-    #         textgen_postprocess_fn=config["fragment2caption_postprocess_fn"],
-    #         caption=caption,
-    #         data_tags=config.get("data_tags", []))
-    #     append_textgen_item_to_file(folder=config["save_outputs_to_folder"],
-    #                                 item_id=textgen_id,
-    #                                 prompt_alias=config["fragment2caption_prompt_name"],
-    #                                 prompt=rendered_prompt,
-    #                                 model=config["fragment2caption_model"],
-    #                                 params=config["fragment2caption_model_params"],
-    #                                 output=output)
 
     return improved_caption_id, textgen_id, improved_caption
 
@@ -1114,10 +909,6 @@ def initialize(config_file="./config.json",
             config["{}_api_key".format(task)] = config["together_api_key"]
         elif config["{}_api".format(task)] == "mistralai":
             config["{}_api_key".format(task)] = config["mistralai_api_key"]
-
-    config["log_to_google_sheet"] = config.get("log_to_google_sheet", None)
-    if config["log_to_google_sheet"]:
-        config["google_auth"] = authorize_google(credentials_file)
 
     config["save_outputs_to_folder"] = config.get(
         "save_outputs_to_folder", None)

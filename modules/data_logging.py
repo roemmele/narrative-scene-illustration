@@ -8,60 +8,9 @@ import inspect
 import urllib.request
 from PIL import Image
 from io import BytesIO
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
-from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 import logging
 
 logger = logging.getLogger(__name__)
-
-SCOPES = ['https://www.googleapis.com/auth/spreadsheets',
-          'https://www.googleapis.com/auth/drive.file']
-
-
-def authorize_google(credentials_file="./credentials.json"):
-    logging.info("Authorizing google...")
-    auth = None
-    # The file token.json stores the user's access and refresh tokens, and is
-    # created automatically when the authorization flow completes for the first
-    # time.
-    token_file = os.path.join(os.path.dirname(credentials_file), "token.json")
-    if os.path.exists(token_file):
-        auth = Credentials.from_authorized_user_file(token_file, SCOPES)
-    # If there are no (valid) credentials available, let the user log in.
-    if not auth or not auth.valid:
-        if auth and auth.expired and auth.refresh_token:
-            auth.refresh(Request())
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(
-                credentials_file, SCOPES)
-            auth = flow.run_local_server(port=0)
-    # Save the credentials for the next run
-    with open(token_file, "w") as token:
-        token.write(auth.to_json())
-    return auth
-
-
-def create_sheet(auth, filename):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        spreadsheet = {"properties": {"title": filename}}
-        spreadsheet = (
-            service.spreadsheets()
-            .create(body=spreadsheet, fields="spreadsheetId")
-            .execute()
-        )
-        spreadsheet_id = spreadsheet.get('spreadsheetId')
-        logging.info(f"Spreadsheet ID: {spreadsheet_id}")
-        append_sheet_item(spreadsheet_id=spreadsheet_id, item_id="id", model_type="model_type",
-                          prompt="prompt", model="model", params="params", output="output")
-        return spreadsheet_id
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
 
 
 def load_sheet_as_dataframe(sheet_name,
@@ -175,37 +124,6 @@ def append_textgen_item_to_file(folder,
     logging.info("Appended item to {}".format(filepath))
 
 
-def append_textgen_item_to_google(auth,
-                                  spreadsheet_id,
-                                  item_id,
-                                  prompt_alias,
-                                  prompt,
-                                  model,
-                                  params,
-                                  output):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        values = [[item_id, prompt_alias, json.dumps(prompt, ensure_ascii=False) if type(prompt) != str else prompt,
-                   model, json.dumps(params, ensure_ascii=False), output]]
-        request = {"spreadsheetId": spreadsheet_id,
-                   "range": "{}!A1:E1".format("textgen"),
-                   "valueInputOption": "RAW",
-                   "body": {"values": values}
-                   }
-        result = (
-            service.spreadsheets()
-            .values()
-            .append(**request)
-            .execute()
-        )
-        logging.info(
-            f"{(result.get('updates').get('updatedCells'))} cells appended.")
-        return result
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
-
-
 def append_imggen_item_to_file(folder,
                                item_id,
                                prompt,
@@ -221,37 +139,6 @@ def append_imggen_item_to_file(folder,
     with open(filepath, "a") as f:
         f.write(json.dumps(item, ensure_ascii=False) + "\n")
     logging.info("Appended item to {}".format(filepath))
-
-
-def append_imggen_item_to_google(auth,
-                                 spreadsheet_id,
-                                 item_id,
-                                 prompt,
-                                 model,
-                                 params,
-                                 output_urls):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        values = [[item_id, prompt, model,
-                   json.dumps(params, ensure_ascii=False), json.dumps(output_urls, ensure_ascii=False)]]
-        request = {"spreadsheetId": spreadsheet_id,
-                   # model_type is the sheet name
-                   "range": "{}!A1:E1".format("imggen"),
-                   "valueInputOption": "RAW",
-                   "body": {"values": values}
-                   }
-        result = (
-            service.spreadsheets()
-            .values()
-            .append(**request)
-            .execute()
-        )
-        logging.info(
-            f"{(result.get('updates').get('updatedCells'))} cells appended.")
-        return result
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
 
 
 def append_illustration_item_to_file(folder,
@@ -310,43 +197,6 @@ def append_illustration_item_to_file(folder,
     with open(db_filepath, "a") as f:
         f.write(json.dumps(item, ensure_ascii=False) + "\n")
     logging.info("Appended item to {}".format(db_filepath))
-
-
-def append_illustration_item_to_google(auth,
-                                       spreadsheet_id,
-                                       illustration_id,
-                                       fragmentation_textgen_id,
-                                       description_textgen_id,
-                                       story,
-                                       position,
-                                       fragment,
-                                       description,
-                                       imggen_id,
-                                       url,
-                                       data_tags,
-                                       condition):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        values = [[illustration_id, fragmentation_textgen_id, description_textgen_id, story,
-                   position, fragment, description, imggen_id, url, json.dumps(data_tags, ensure_ascii=False), condition]]
-        request = {"spreadsheetId": spreadsheet_id,
-                   # 'illustrations' is the sheet name
-                   "range": "{}!A1:E1".format("illustrations"),
-                   "valueInputOption": "RAW",
-                   "body": {"values": values}
-                   }
-        result = (
-            service.spreadsheets()
-            .values()
-            .append(**request)
-            .execute()
-        )
-        logging.info(
-            f"{(result.get('updates').get('updatedCells'))} cells appended.")
-        return result
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
 
 
 def append_criteria_item_to_file(folder,
@@ -422,112 +272,3 @@ def append_preference_item_to_file(folder,
     with open(filepath, "a") as f:
         f.write(json.dumps(item, ensure_ascii=False) + "\n")
     logging.info("Appended item to {}".format(filepath))
-
-
-def append_rating_item_to_google(auth,
-                                 spreadsheet_id,
-                                 illustration_id,
-                                 rater_alias,
-                                 rating_textgen_id,
-                                 score,
-                                 criteria_textgen_id=None,
-                                 criteria_response=None,
-                                 explanation=None):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        values = [[illustration_id, rater_alias,
-                   rating_textgen_id, criteria_textgen_id,
-                   score, json.dumps(criteria_response, ensure_ascii=False) if criteria_response else explanation]]
-        request = {"spreadsheetId": spreadsheet_id,
-                   # 'ratings' is the sheet name
-                   "range": "{}!A1:E1".format("ratings"),
-                   "valueInputOption": "RAW",
-                   "body": {"values": values}
-                   }
-        result = (
-            service.spreadsheets()
-            .values()
-            .append(**request)
-            .execute()
-        )
-        logging.info(
-            f"{(result.get('updates').get('updatedCells'))} cells appended.")
-        return result
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
-
-
-def read_sheet(auth,
-               spreadsheet_id,
-               sheet_name):
-    try:
-        service = build("sheets", "v4", credentials=auth)
-        result = (
-            service.spreadsheets()
-            .values()
-            .get(spreadsheetId=spreadsheet_id, range=sheet_name)
-            .execute()
-        )
-        rows = result.get("values", [])
-        print(f"{len(rows)} rows retrieved")
-        return rows
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return error
-
-
-def upload_file_from_url_to_drive(auth,
-                                  url,
-                                  imggen_id):
-    filetype = url.split(".")[-1]
-    if filetype == ".jpg":
-        filetype = ".jpeg"
-    filename = "{}.{}".format(imggen_id, filetype)
-    filepath = os.path.join(tempfile.gettempdir(),
-                            filename)
-    urllib.request.urlretrieve(url, filepath)
-    try:
-        # create drive api client
-        service = build("drive", "v3", credentials=auth)
-        file_metadata = {"name": filename,
-                         "parents": ["11IzzlbEWj-7qxWB_qqJfYT6o1c7MjgUr"]}
-        media = MediaFileUpload(filepath, mimetype="image/{}".format(filetype))
-        file = (
-            service.files()
-            .create(body=file_metadata, media_body=media, fields="id")
-            .execute()
-        )
-        print(f'File ID: {file.get("id")}')
-        google_drive_url = "https://drive.google.com/file/d/{}".format(
-            file.get("id"))
-
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        google_drive_url = None
-
-    return google_drive_url
-
-
-def download_file_from_drive(auth,
-                             url):
-    file_id = url.split("/")[-1]
-    try:
-        # create drive api client
-        service = build("drive", "v3", credentials=auth)
-        request = service.files().get_media(fileId=file_id)
-        file = io.BytesIO()
-        downloader = MediaIoBaseDownload(file, request)
-        done = False
-        while done is False:
-            status, done = downloader.next_chunk()
-            print(f"Download {int(status.progress() * 100)}.")
-        blob = file.getvalue()
-        filepath = os.path.join(tempfile.gettempdir(),
-                                "{}.jpeg".format(file_id))
-        with open(filepath, "wb") as f:
-            f.write(blob)
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        filepath = None
-    return filepath
