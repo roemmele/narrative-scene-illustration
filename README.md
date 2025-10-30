@@ -10,11 +10,13 @@ If you're looking just for the LLM prompts used to implement the scene illustrat
 
 ## Scripts
 
-The code used to implement all the procedures decribed in the paper is represented here. I've included some example configuration files (example_configs/) and input data (example_data/stories.txt) to demonstrate how this code was run. To run the example commands below, you'll need to specify your own API keys in credentials.json. I've included outputs from my run of these example commands (example_data/outputs).
+The code used to implement all the procedures decribed in the paper is represented here. I've included some example configuration files (example_configs/) and input data (example_data/stories.txt) to demonstrate how this code was run. To run the example commands below, you'll need to specify your own API keys in credentials.json.
 
 Note: As of October 2025, the version of Anthropic Claude utilized in the paper (claude-3-5-sonnet-20240620) is no longer accessible. The following examples have been tested with claude-3-7-sonnet-20250219 as the LLM, but this model version may also become unavailable in the future as well.
 
 ### Setup
+
+This code was developed using Python 3.12.
 
 Install dependencies: `pip install -r requirements.txt`
 
@@ -22,6 +24,8 @@ Install dependencies: `pip install -r requirements.txt`
 
 (`cd scripts/`)
 `python run/run_fragmentation.py -config ../example_configs/fragmentation_config.json`
+
+(This will create the directory example_data/outputs/ and save the output files there)
 
 ### Example: transforming fragments into "caption" scene descriptions
 

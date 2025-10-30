@@ -19,6 +19,8 @@ def generate_images_on_replicate(prompt,
             output = client.run(model, input={"prompt": prompt, **parameters})
             if not output:
                 raise
+            if type(output) != str:
+                output = output.url
             logging.info("Completed image generation")
             return output
         except Exception as e:
