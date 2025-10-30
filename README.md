@@ -20,6 +20,8 @@ This code was developed using Python 3.12.
 
 Install dependencies: `pip install -r requirements.txt`
 
+Add your own keys for the model APIs to credentials.json.
+
 ### Example: splitting stories into fragments
 
 (`cd scripts/`)
