@@ -1,0 +1,18 @@
+{
+  //DATA SETTINGS
+  "load_inputs_from_file": "../example_data/outputs/illustrations.jsonl",
+  "load_criteria_from_file": "../example_data/outputs/criteria.jsonl",
+  "writer_alias_suffixes": ["criteria-generation-for-fragment-illustration-evaluation-1-exemplar-no-history-dynamic-length-necessity-atomicity-flexibility-improved-exemplar-with-atomicity-emphasis-updated"], //Used to specify which criteria sets you want to apply (i.e. filter criteria only from writer aliases in this list)
+  "save_outputs_to_folder": "../example_data/outputs/",
+  "images_server": "../example_data/outputs/images", //This can be either an http server serving images, or a local directory
+  "group_criteria_by_key": "fragment_id",
+  //MODEL/API SETTINGS
+  "criteria2rating_api": "anthropic", //APIs used for paper: "anthropic", "openai", "mistralai"
+  "criteria2rating_model": "claude-3-7-sonnet-20250219", //Models used for paper: "claude-3-5-sonnet-20240620","gpt-4o-2024-05-13", "pixtral-large-2411"
+  //PROMPT SETTINGS
+  "prompts_file": "../prompts.json",
+  "criteria2rating_prompt_name": "fragment-illustration-evaluation-criteria-based-1-exemplars-no-image-responses-only-include-maybe-updated-exemplar", //Compare this with the criteria-ablated baseline: "fragment-illustration-evaluation-no-criteria-half-points-baseline-1-exemplar-without-image-no-preamble"
+  //MODEL OUTPUT SETTINGS
+  "criteria2rating_model_params": {"max_tokens": 550, "temperature": 0.0},
+  "criteria2rating_postprocess_fn": "postprocess_fn_for_fragment_illustration_evaluation_criteria_based_responses_only_include_maybe_question_mark", //For baseline, use "postprocess_fn_for_fragment_illustration_evaluation_no_criteria_half_points_baseline"
+}

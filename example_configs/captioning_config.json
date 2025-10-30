@@ -1,0 +1,15 @@
+{
+  //DATA SETTINGS
+  "load_inputs_from_file": "../example_data/outputs/fragments.jsonl",
+  "save_outputs_to_folder": "../example_data/outputs/",
+  //MODEL/API SETTINGS
+  "fragment2description_api": "anthropic", //APIs used for paper: "anthropic", "openai", "replicate"
+  "fragment2description_model": "claude-3-7-sonnet-20250219", //Models used for paper: "claude-3-5-sonnet-20240620","gpt-4o-2024-05-13","meta/meta-llama-3.1-405b-instruct"
+  //PROMPT SETTINGS
+  "prompts_file": "../prompts.json",
+  "fragment2description_prompt_name": "story-single-caption-from-verbatim-fragment-plus-context-revised-3-shot",//Compare this with the baseline "story-single-revised-fragment-from-verbatim-fragment-plus-context-3-shot", i.e. SC-Fragment
+  //OUTPUT SETTINGS
+  "fragment2description_model_params": {"max_tokens": 250},
+  "fragment2description_postprocess_fn": "lambda text: {'description': text}",
+  "description_type": "caption"
+}

@@ -1,0 +1,14 @@
+{
+  //DATA SETTINGS
+  "load_inputs_from_file": "../example_data/stories.txt",
+  "save_outputs_to_folder": "../example_data/outputs/",
+  //MODEL/API SETTINGS
+  "story2fragments_api": "anthropic",//APIs used for paper: "anthropic"
+  "story2fragments_model": "claude-3-7-sonnet-20250219",//Model used for paper: "claude-3-5-sonnet-20240620"
+  //PROMPT SETTINGS
+  "prompts_file": "../prompts.json",
+  "story2fragments_prompt_name": "story-fragmentation-verbatim-revised-3-shot",
+  //OUTPUT SETTINGS
+  "story2fragments_model_params": {"max_tokens": 1000},
+  "story2fragments_postprocess_fn": "lambda text: {'fragments': [fragment[1:-1].strip() for fragment in re.findall('(\\[.*?\\])', text, flags=re.DOTALL)]}",
+}

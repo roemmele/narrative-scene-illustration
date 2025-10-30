@@ -1,0 +1,14 @@
+{
+  //DATA SETTINGS
+  "load_inputs_from_file": "../example_data/outputs/fragments.jsonl",
+  "save_outputs_to_folder": "../example_data/outputs/",
+  //MODEL/API SETTINGS
+  "fragment2criteria_api": "anthropic", //APIs used for paper: "anthropic", "openai", "replicate"
+  "fragment2criteria_model": "claude-3-7-sonnet-20250219", //Models used for paper: "claude-3-5-sonnet-20240620","gpt-4o-2024-05-13","meta/meta-llama-3.1-405b-instruct"
+  //PROMPT SETTINGS
+  "prompts_file": "../prompts.json",
+  "fragment2criteria_prompt_name": "criteria-generation-for-fragment-illustration-evaluation-1-exemplar-no-history-dynamic-length-necessity-atomicity-flexibility-improved-exemplar-with-atomicity-emphasis-updated",//"criteria-generation-for-fragment-illustration-evaluation-1-exemplar-narrative-elements-instruction-question-framing-atomicity-necessity-emphasis",//"criteria-generation-for-fragment-illustration-evaluation-1-exemplar-no-history-dynamic-length-necessity-emphasis",
+  //MODEL OUTPUT SETTINGS
+  "fragment2criteria_model_params": {"max_tokens": 450, "temperature": 0.0},
+  "fragment2criteria_postprocess_fn": "lambda text: {'criteria': [criterion.strip() for criterion in re.findall('(!?[0-9]+\\..+)', text)]}"
+}
